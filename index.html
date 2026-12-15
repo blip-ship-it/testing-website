@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Network Access Test Dashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141d33;--muted:#9aa9c5;--line:#293653;--accent:#77a7ff;--good:#69d6a2;--warn:#ffd27a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1020,#111b31);color:#edf3ff;font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:920px;margin:40px auto;padding:0 18px}.eyebrow{color:var(--accent);font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.08;margin:.4rem 0 1rem}.lead{color:var(--muted);max-width:720px}
+.panel{background:rgba(20,29,51,.94);border:1px solid var(--line);border-radius:18px;padding:22px;margin:20px 0;box-shadow:0 12px 36px #0003}
+h2{font-size:1.15rem;margin:0 0 12px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button,a.button{border:0;border-radius:10px;padding:11px 15px;background:var(--accent);color:#071329;font-weight:700;text-decoration:none;cursor:pointer}
+button.secondary,a.secondary{background:#263653;color:#edf3ff;border:1px solid #3a4c6d}
+input{min-width:220px;flex:1;background:#0b1428;color:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+small,.muted{color:var(--muted)}.status{padding:12px;border-radius:10px;background:#0b1428;border:1px solid var(--line);margin-top:12px;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tile{border:1px solid var(--line);background:#0d172b;border-radius:13px;padding:15px}.tile strong{display:block;margin-bottom:5px}
+.tag{font-size:.78rem;color:var(--warn)}.note{border-left:3px solid var(--warn);padding-left:13px;color:var(--muted)}
+footer{color:var(--muted);font-size:.85rem;padding:10px 2px 35px}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Authorized network diagnostics</div>
+  <h1>Network Access<br>Test Dashboard</h1>
+  <p class="lead">A lightweight page for documenting whether approved services are reachable from the network you are testing. It does not tunnel traffic, change filtering, or bypass access controls.</p>
+
+  <section class="panel">
+    <h2>1. Test a website you are authorized to check</h2>
+    <div class="row">
+      <input id="site" type="url" placeholder="https://example.com" aria-label="Website URL">
+      <button id="open">Open test site</button>
+      <button id="copy" class="secondary">Copy URL</button>
+    </div>
+    <div id="result" class="status" role="status">Enter a full HTTPS address, then open it in a new tab. Record whether the browser displays the site, a block page, or a connection error.</div>
+    <small>For safety, this opens the destination in a separate tab. This page cannot reliably inspect the destination's result because browsers isolate other websites.</small>
+  </section>
+
+  <section class="panel">
+    <h2>2. Approved service test links</h2>
+    <div class="grid">
+      <div class="tile"><strong>Xbox Cloud Gaming</strong><span class="muted">Official service page</span><p><a class="button secondary" href="https://www.xbox.com/play" target="_blank" rel="noopener">Open Xbox Cloud Gaming</a></p></div>
+      <div class="tile"><strong>GeForce NOW</strong><span class="muted">Official service page</span><p><a class="button secondary" href="https://play.geforcenow.com/" target="_blank" rel="noopener">Open GeForce NOW</a></p></div>
+      <div class="tile"><strong>General HTTPS test</strong><span class="muted">Cloudflare diagnostic page</span><p><a class="button secondary" href="https://www.cloudflare.com/cdn-cgi/trace" target="_blank" rel="noopener">Open HTTPS test</a></p></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Record your findings</h2>
+    <div class="row">
+      <input id="service" type="text" placeholder="Service or domain tested">
+      <input id="outcome" type="text" placeholder="Result (loaded / block page / error)">
+    </div>
+    <p><textarea id="notes" rows="3" style="width:100%;margin-top:12px;background:#0b1428;color:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit" placeholder="Notes: date/time, network, exact error text (no passwords or personal data)"></textarea></p>
+    <div class="row"><button id="add">Add result</button><button id="download" class="secondary">Download report (.csv)</button></div>
+    <div id="entries" class="status">No test results recorded yet.</div>
+  </section>
+
+  <section class="panel">
+    <h2>What this dashboard can and cannot tell you</h2>
+    <p class="note">A successful page load does not prove that real-time cloud streaming works. Streaming can depend on additional network protocols and service requirements. Have the administrator provide an approved test account/device and the vendor's documented network requirements.</p>
+    <p class="muted">This page does not proxy requests, hide traffic, defeat Lightspeed, or test systems outside the administrator-approved scope.</p>
+  </section>
+  <footer>Keep tests within the written scope approved by your school administrator. Do not enter credentials or personal information into this dashboard.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const rows = [];
+function safeUrl(value){
+  try { const u = new URL(value); return (u.protocol === "https:" || u.protocol === "http:") ? u.href : null; }
+  catch { return null; }
+}
+$("open").addEventListener("click", () => {
+  const url = safeUrl($("site").value.trim());
+  if (!url) { $("result").textContent = "Please enter a valid http:// or https:// URL."; return; }
+  window.open(url, "_blank", "noopener,noreferrer");
+  $("result").textContent = "Opened in a new tab. Check the result there, then record what happened below.";
+});
+$("copy").addEventListener("click", async () => {
+  const url = safeUrl($("site").value.trim());
+  if (!url) { $("result").textContent = "Enter a valid URL first."; return; }
+  try { await navigator.clipboard.writeText(url); $("result").textContent = "URL copied."; }
+  catch { $("result").textContent = "Clipboard access was unavailable. You can copy the URL from the field."; }
+});
+$("add").addEventListener("click", () => {
+  const service = $("service").value.trim(), outcome = $("outcome").value.trim();
+  if (!service || !outcome) { $("entries").textContent = "Enter both a service and a result."; return; }
+  rows.push({time:new Date().toLocaleString(), service, outcome, notes:$("notes").value.trim()});
+  $("entries").textContent = rows.map((r,i)=>`${i+1}. ${r.time} — ${r.service}: ${r.outcome}${r.notes ? "\n   "+r.notes : ""}`).join("\n\n");
+  $("service").value = ""; $("outcome").value = ""; $("notes").value = "";
+});
+$("download").addEventListener("click", () => {
+  if (!rows.length) { $("entries").textContent = "Add at least one result before downloading."; return; }
+  const q = v => '"' + String(v).replaceAll('"','""') + '"';
+  const csv = ["Time,Service,Outcome,Notes", ...rows.map(r=>[r.time,r.service,r.outcome,r.notes].map(q).join(","))].join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "network-test-report.csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>
